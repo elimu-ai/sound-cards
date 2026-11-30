@@ -1,7 +1,9 @@
 package ai.elimu.soundcards.task
 
+import ai.elimu.analytics.utils.AssessmentEventUtil
 import ai.elimu.content_provider.utils.ContentProviderUtil
 import ai.elimu.content_provider.utils.converter.CursorToLetterSoundGsonConverter
+import ai.elimu.model.v2.enums.content.LiteracySkill
 import ai.elimu.model.v2.gson.content.ImageGson
 import ai.elimu.model.v2.gson.content.LetterSoundGson
 import ai.elimu.model.v2.gson.content.WordGson
@@ -19,6 +21,7 @@ import android.graphics.drawable.AnimatedVectorDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.View
 import android.view.animation.AnimationUtils
@@ -28,6 +31,8 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
 import androidx.core.net.toUri
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.Locale
 
 /**
@@ -51,6 +56,17 @@ class OnsetSoundActivity : AppCompatActivity() {
     private val onsetLetterSoundByWordId: MutableMap<Long, LetterSoundGson> = mutableMapOf()
 
     private var wordsCorrectlySelected: MutableList<WordGson?>? = null
+
+    /**
+     * IDs of the target words whose assessment event has been reported. Only the student's first
+     * answer in each task is reported.
+     */
+    private val reportedWordIds: MutableSet<Long> = mutableSetOf()
+
+    /**
+     * When the current task was opened, in [SystemClock.elapsedRealtime] milliseconds.
+     */
+    private var taskStartedAtMs = 0L
 
     private var emojiImageView: ImageView? = null
 
@@ -205,6 +221,8 @@ class OnsetSoundActivity : AppCompatActivity() {
         val distractorWord = (wordsWithDifferentOnsetSound.ifEmpty { otherWords }).random()
         Log.i(TAG, "distractorWord.text: ${distractorWord.text}")
 
+        taskStartedAtMs = SystemClock.elapsedRealtime()
+
         val targetCard = createCard(targetWord)
         val distractorCard = createCard(distractorWord)
 
@@ -263,8 +281,15 @@ class OnsetSoundActivity : AppCompatActivity() {
                         playWord(secondWordToPlay.word)
                         pulseCard(if (secondWordToPlay === alt1Card) alt1CardView else alt2CardView)
 
+                        val wordsPresented = listOf(alt1Card.word, alt2Card.word)
+
                         correctCardView.setOnClickListener {
                             Log.i(TAG, "correct card onClick")
+                            reportAssessmentEvent(
+                                targetWord = targetWord,
+                                selectedWord = targetWord,
+                                wordsPresented = wordsPresented
+                            )
                             onCorrectCardSelected(
                                 correctCardView,
                                 incorrectCardView,
@@ -273,6 +298,11 @@ class OnsetSoundActivity : AppCompatActivity() {
                         }
                         incorrectCardView.setOnClickListener {
                             Log.i(TAG, "incorrect card onClick")
+                            reportAssessmentEvent(
+                                targetWord = targetWord,
+                                selectedWord = distractorWord,
+                                wordsPresented = wordsPresented
+                            )
                             MediaPlayerHelper.play(applicationContext, R.raw.alternative_incorrect)
                             incorrectCardView.startAnimation(
                                 AnimationUtils.loadAnimation(applicationContext, R.anim.anim_shake)
@@ -312,6 +342,43 @@ class OnsetSoundActivity : AppCompatActivity() {
                 loadNextTask()
             }, disappearAnimation.duration)
         }, 2000)
+    }
+
+    /**
+     * Reports the student's answer to the Analytics application
+     * (https://github.com/elimu-ai/analytics). Answers after the first one are ignored, so that
+     * a correct second attempt is not counted as mastery.
+     *
+     * @param targetWord The word starting with the sound that was played.
+     * @param selectedWord The word of the card that the student pressed.
+     * @param wordsPresented The words of the two cards, in the order they are displayed.
+     */
+    private fun reportAssessmentEvent(
+        targetWord: WordGson,
+        selectedWord: WordGson,
+        wordsPresented: List<WordGson>
+    ) {
+        Log.i(TAG, "reportAssessmentEvent")
+
+        // The sound being assessed is the first sound of the target word
+        val onsetSound = onsetLetterSoundByWordId[targetWord.id]?.sounds?.firstOrNull() ?: return
+        if (!reportedWordIds.add(targetWord.id)) {
+            return
+        }
+
+        val additionalData = JSONObject()
+            .put("sound_id", onsetSound.id)
+            .put("word_ids_presented", JSONArray(wordsPresented.map { it.id }))
+            .put("word_id_selected", JSONArray(listOf(selectedWord.id)))
+
+        AssessmentEventUtil.reportLiteracyAssessmentEvent(
+            literacySkill = LiteracySkill.PHONEMIC_AWARENESS,
+            masteryScore = if (selectedWord.id == targetWord.id) 1.0f else 0.0f,
+            timeSpentMs = SystemClock.elapsedRealtime() - taskStartedAtMs,
+            additionalData = additionalData,
+            context = applicationContext,
+            analyticsApplicationId = BuildConfig.ANALYTICS_APPLICATION_ID
+        )
     }
 
     /**
