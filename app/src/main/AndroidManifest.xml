@@ -4,8 +4,6 @@
     <!-- elimu.ai Content Provider (see https://github.com/elimu-ai/content-provider/blob/master/app/src/main/AndroidManifest.xml) -->
     <uses-permission android:name="${contentProviderApplicationId}.provider.READ" />
 
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
-
     <queries>
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
