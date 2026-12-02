@@ -4,6 +4,7 @@ import ai.elimu.analytics.utils.AssessmentEventUtil
 import ai.elimu.content_provider.utils.ContentProviderUtil
 import ai.elimu.content_provider.utils.converter.CursorToLetterSoundGsonConverter
 import ai.elimu.model.v2.enums.content.LiteracySkill
+import ai.elimu.model.v2.enums.content.sound.Viseme
 import ai.elimu.model.v2.gson.content.ImageGson
 import ai.elimu.model.v2.gson.content.LetterSoundGson
 import ai.elimu.model.v2.gson.content.WordGson
@@ -12,6 +13,7 @@ import ai.elimu.soundcards.R
 import ai.elimu.soundcards.util.IpaToAndroidResourceConverter
 import ai.elimu.soundcards.util.MediaPlayerHelper
 import ai.elimu.soundcards.util.TtsHelper
+import ai.elimu.soundcards.util.mouthDrawableResId
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.graphics.Bitmap
@@ -254,8 +256,12 @@ class OnsetSoundActivity : AppCompatActivity() {
             ?.joinToString(separator = "") { it.valueIpa.orEmpty() }
             .orEmpty()
         Log.i(TAG, "onsetIpa: /$onsetIpa/")
-        val androidResourceName = IpaToAndroidResourceConverter.getAndroidResourceName(onsetIpa)
-        Log.i(TAG, "androidResourceName: $androidResourceName")
+
+        // The mouth shapes of the onset sound, in the order they are made
+        val onsetVisemes = targetOnsetLetterSound?.sounds
+            ?.flatMap { it.visemes.orEmpty() }
+            .orEmpty()
+        Log.i(TAG, "onsetVisemes: $onsetVisemes")
 
         var pauseBeforePlayingSound = 2500L
         if ("sw" == Locale.getDefault().language) {
@@ -269,7 +275,7 @@ class OnsetSoundActivity : AppCompatActivity() {
             // 2. Play the sound, and animate the mouth of the emoji
             handler.postDelayed({
                 playSound(onsetIpa)
-                animateMouth(androidResourceName)
+                animateMouth(onsetVisemes)
 
                 // 3. Play the first word
                 handler.postDelayed({
@@ -472,19 +478,18 @@ class OnsetSoundActivity : AppCompatActivity() {
         return null
     }
 
-    private fun animateMouth(androidResourceName: String?) {
-        Log.i(TAG, "Looking up resource: animated_emoji_u1f603_mouth_$androidResourceName")
-        val drawableResourceId = resources.getIdentifier(
-            "animated_emoji_u1f603_mouth_$androidResourceName",
-            "drawable",
-            packageName
-        )
-        if (drawableResourceId == 0) {
-            // No mouth animation exists for this sound
-            return
+    /**
+     * Animates the mouth of the emoji, showing one [Viseme] after the other. Nothing is animated
+     * if the sound has no visemes.
+     */
+    private fun animateMouth(visemes: List<Viseme>) {
+        visemes.forEachIndexed { index, viseme ->
+            handler.postDelayed({
+                Log.i(TAG, "Animating viseme: $viseme")
+                emojiImageView?.setImageDrawable(getDrawable(viseme.mouthDrawableResId))
+                (emojiImageView?.drawable as? AnimatedVectorDrawable)?.start()
+            }, index * MOUTH_ANIMATION_DURATION_MS)
         }
-        emojiImageView?.setImageDrawable(getDrawable(drawableResourceId))
-        (emojiImageView?.drawable as? AnimatedVectorDrawable)?.start()
     }
 
     private fun pulseCard(cardView: CardView) {
@@ -530,5 +535,11 @@ class OnsetSoundActivity : AppCompatActivity() {
          * The number of tasks (words) in one session.
          */
         private const val MAX_WORDS = 10
+
+        /**
+         * How long it takes the mouth to move from neutral to the shape of a viseme, and back
+         * (2 x 500 ms, see the `u1f603_mouth_*` animators).
+         */
+        private const val MOUTH_ANIMATION_DURATION_MS = 1000L
     }
 }
