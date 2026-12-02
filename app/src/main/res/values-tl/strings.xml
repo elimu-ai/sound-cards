@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Mga Sound Card</string>
+
+    <string name="which_word_begins_with_this_sound">Aling salita ang nagsisimula sa tunog na ito?</string>
+</resources>

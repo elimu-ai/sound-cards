@@ -10,7 +10,6 @@ import ai.elimu.model.v2.gson.content.LetterSoundGson
 import ai.elimu.model.v2.gson.content.WordGson
 import ai.elimu.soundcards.BuildConfig
 import ai.elimu.soundcards.R
-import ai.elimu.soundcards.util.IpaToAndroidResourceConverter
 import ai.elimu.soundcards.util.MediaPlayerHelper
 import ai.elimu.soundcards.util.TtsHelper
 import ai.elimu.soundcards.util.mouthDrawableResId
@@ -35,7 +34,6 @@ import androidx.cardview.widget.CardView
 import androidx.core.net.toUri
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.Locale
 
 /**
  * Initial sound identification: the student hears a sound and has to pick, out of two picture cards,
@@ -263,14 +261,11 @@ class OnsetSoundActivity : AppCompatActivity() {
             .orEmpty()
         Log.i(TAG, "onsetVisemes: $onsetVisemes")
 
-        var pauseBeforePlayingSound = 2500L
-        if ("sw" == Locale.getDefault().language) {
-            pauseBeforePlayingSound = 5000L
-        }
+        val pauseBeforePlayingSound = 2500L
 
         // 1. "Which word begins with this sound?"
         handler.postDelayed({
-            MediaPlayerHelper.play(applicationContext, R.raw.which_word_begins_with_this_sound)
+            TtsHelper.speak(applicationContext, getString(R.string.which_word_begins_with_this_sound))
 
             // 2. Play the sound, and animate the mouth of the emoji
             handler.postDelayed({
@@ -508,16 +503,7 @@ class OnsetSoundActivity : AppCompatActivity() {
     private fun playSound(ipaValue: String?) {
         Log.i(TAG, "playSound")
 
-        // Look up corresponding Audio
-        val audioFileName = "sound_${IpaToAndroidResourceConverter.getAndroidResourceName(ipaValue)}"
-        Log.d(TAG, "Looking up \"$audioFileName\"")
-        val resourceId = resources.getIdentifier(audioFileName, "raw", packageName)
-        if (resourceId != 0) {
-            MediaPlayerHelper.play(applicationContext, resourceId)
-        } else {
-            // Audio not found. Fall back to TTS.
-            TtsHelper.speak(applicationContext, ipaValue)
-        }
+        TtsHelper.speakSound(applicationContext, ipaValue)
     }
 
     private fun playWord(word: WordGson) {
