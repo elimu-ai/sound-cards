@@ -246,8 +246,9 @@ class OnsetSoundActivity : AppCompatActivity() {
         val correctCardView = if (isAlt1Correct) alt1CardView else alt2CardView
         val correctCard = if (isAlt1Correct) alt1Card else alt2Card
         val incorrectCardView = if (isAlt1Correct) alt2CardView else alt1CardView
-        val firstWordToPlay = if (isAlt1Correct) alt1Card else alt2Card
-        val secondWordToPlay = if (isAlt1Correct) alt2Card else alt1Card
+        // Always play the left card first, and then the right card, so that the order does not reveal the answer
+        val firstWordToPlay = alt1Card
+        val secondWordToPlay = alt2Card
 
         // The onset sound, e.g. "k" for the word "cat"
         val onsetIpa = targetOnsetLetterSound?.sounds
