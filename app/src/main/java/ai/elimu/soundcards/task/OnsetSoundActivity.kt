@@ -269,7 +269,7 @@ class OnsetSoundActivity : AppCompatActivity() {
 
         // 1. "Which word begins with this sound?"
         handler.postDelayed({
-            MediaPlayerHelper.play(applicationContext, R.raw.which_word_begins_with_this_sound)
+            TtsHelper.speak(applicationContext, getString(R.string.which_word_begins_with_this_sound))
 
             // 2. Play the sound, and animate the mouth of the emoji
             handler.postDelayed({
