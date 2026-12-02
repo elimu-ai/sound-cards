@@ -20,10 +20,7 @@ object TtsHelper {
 
         Log.i(TAG, "text: $text")
 
-        val application = context as SoundCardApplication
-        val tts = application.tts
-        tts!!.setSpeechRate(DEFAULT_SPEECH_RATE)
-        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, null)
+        speak(context, text, DEFAULT_SPEECH_RATE)
     }
 
     /**
@@ -36,11 +33,18 @@ object TtsHelper {
 
         Log.i(TAG, "ipaValue: $ipaValue")
 
-        val application = context as SoundCardApplication
-        val tts = application.tts
         val spokenForm = IpaToTtsConverter.getSpokenForm(ipaValue)
         Log.i(TAG, "spokenForm: $spokenForm")
-        tts!!.setSpeechRate(SOUND_SPEECH_RATE)
-        tts.speak(spokenForm, TextToSpeech.QUEUE_FLUSH, null, null)
+
+        speak(context, spokenForm, SOUND_SPEECH_RATE)
+    }
+
+    private fun speak(context: Context?, text: String?, speechRate: Float) {
+        val application = context as SoundCardApplication
+        application.whenTtsReady {
+            val tts = application.tts!!
+            tts.setSpeechRate(speechRate)
+            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, null)
+        }
     }
 }
