@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Thẻ âm thanh</string>
+
+    <string name="which_word_begins_with_this_sound">Từ nào bắt đầu bằng âm này?</string>
+</resources>

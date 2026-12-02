@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">ध्वनि कार्ड</string>
+
+    <string name="which_word_begins_with_this_sound">कौन सा शब्द इस ध्वनि से शुरू होता है?</string>
+</resources>
