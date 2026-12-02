@@ -34,7 +34,6 @@ import androidx.cardview.widget.CardView
 import androidx.core.net.toUri
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.Locale
 
 /**
  * Initial sound identification: the student hears a sound and has to pick, out of two picture cards,
@@ -262,10 +261,7 @@ class OnsetSoundActivity : AppCompatActivity() {
             .orEmpty()
         Log.i(TAG, "onsetVisemes: $onsetVisemes")
 
-        var pauseBeforePlayingSound = 2500L
-        if ("sw" == Locale.getDefault().language) {
-            pauseBeforePlayingSound = 5000L
-        }
+        val pauseBeforePlayingSound = 2500L
 
         // 1. "Which word begins with this sound?"
         handler.postDelayed({
