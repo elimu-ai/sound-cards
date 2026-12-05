@@ -2,12 +2,9 @@
 
 Android application for teaching and assessing phonemic awareness
 
-Literacy skills:
-* [`PHONEMIC_AWARENESS`](https://github.com/elimu-ai/wiki/blob/main/literacy-skills/PHONEMIC_AWARENESS.md)
+Literacy skill: [`PHONEMIC_AWARENESS`](https://github.com/elimu-ai/wiki/blob/main/literacy-skills/PHONEMIC_AWARENESS.md)
 
-<img width=480 src="https://cloud.githubusercontent.com/assets/15718174/26796195/da057c0c-4a28-11e7-807b-1325f200883a.png" />
-
-See demo at https://www.youtube.com/watch?v=PQV8AvcU_3c
+<img width="480" src="https://github.com/user-attachments/assets/bd2e58ba-7846-4339-8ccd-3546378514f1" />
 
 ## Assessment Events
 
