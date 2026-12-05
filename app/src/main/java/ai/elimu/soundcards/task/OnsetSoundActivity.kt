@@ -18,7 +18,10 @@ import android.animation.ValueAnimator
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.graphics.ImageDecoder
+import android.graphics.drawable.AnimatedImageDrawable
 import android.graphics.drawable.AnimatedVectorDrawable
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -32,6 +35,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.cardview.widget.CardView
 import androidx.core.net.toUri
+import java.io.BufferedInputStream
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -182,6 +186,8 @@ class OnsetSoundActivity : AppCompatActivity() {
         // Cancel the pending events of the current task. It will be restarted in onStart().
         handler.removeCallbacksAndMessages(null)
         headAnimator?.cancel()
+        stopAnimatedGif(alt1ImageView)
+        stopAnimatedGif(alt2ImageView)
     }
 
     private fun loadNextTask() {
@@ -232,9 +238,9 @@ class OnsetSoundActivity : AppCompatActivity() {
         val alt2Card = if (isAlt1Correct) distractorCard else targetCard
 
         alt1CardView.setCardBackgroundColor(alt1Card.backgroundColor)
-        alt1ImageView.setImageBitmap(alt1Card.bitmap)
+        bindCardImage(alt1ImageView, alt1Card)
         alt2CardView.setCardBackgroundColor(alt2Card.backgroundColor)
-        alt2ImageView.setImageBitmap(alt2Card.bitmap)
+        bindCardImage(alt2ImageView, alt2Card)
 
         alt1CardView.visibility = View.VISIBLE
         alt2CardView.visibility = View.VISIBLE
@@ -389,7 +395,8 @@ class OnsetSoundActivity : AppCompatActivity() {
     private class Card(
         val word: WordGson,
         val bitmap: Bitmap?,
-        val backgroundColor: Int
+        val backgroundColor: Int,
+        val animatedGifUri: Uri? = null
     )
 
     private fun createCard(word: WordGson): Card {
@@ -398,23 +405,64 @@ class OnsetSoundActivity : AppCompatActivity() {
             applicationContext,
             BuildConfig.CONTENT_PROVIDER_APPLICATION_ID
         )
-        val bitmap = imageGsons.randomOrNull()?.let { loadBitmap(it) }
-        return Card(word, bitmap, getDominantColor(bitmap, 20))
+        val imageGson = imageGsons.randomOrNull()
+        val imageUri = imageGson?.let { imageUri(it) }
+        val loadedImage = imageUri?.let { loadImage(it) }
+        val bitmap = loadedImage?.first
+        return Card(
+            word,
+            bitmap,
+            getDominantColor(bitmap, 20),
+            if (loadedImage?.second == true) imageUri else null
+        )
+    }
+
+    private fun imageUri(imageGson: ImageGson): Uri {
+        return "content://${BuildConfig.CONTENT_PROVIDER_APPLICATION_ID}.provider.image_provider/images/${imageGson.id}".toUri()
     }
 
     /**
-     * Loads the image file through the Content Provider application.
+     * Loads the first frame for the dominant-color calculation and detects GIF headers without
+     * opening the content stream a second time.
      */
-    private fun loadBitmap(imageGson: ImageGson): Bitmap? {
-        val imageUri =
-            "content://${BuildConfig.CONTENT_PROVIDER_APPLICATION_ID}.provider.image_provider/images/${imageGson.id}".toUri()
+    private fun loadImage(imageUri: Uri): Pair<Bitmap?, Boolean>? {
         Log.i(TAG, "imageUri: $imageUri")
         return try {
-            contentResolver.openInputStream(imageUri)?.use { BitmapFactory.decodeStream(it) }
+            contentResolver.openInputStream(imageUri)?.use { input ->
+                val bufferedInput = BufferedInputStream(input)
+                val header = ByteArray(GIF_HEADER_LENGTH)
+                bufferedInput.mark(GIF_HEADER_LENGTH)
+                val bytesRead = bufferedInput.read(header)
+                val isGif = bytesRead == GIF_HEADER_LENGTH && isGifHeader(header)
+                bufferedInput.reset()
+                Pair(BitmapFactory.decodeStream(bufferedInput), isGif)
+            }
         } catch (e: Exception) {
-            Log.w(TAG, "Failed to load image ${imageGson.id}", e)
+            Log.w(TAG, "Failed to load image $imageUri", e)
             null
         }
+    }
+
+    private fun bindCardImage(imageView: ImageView, card: Card) {
+        stopAnimatedGif(imageView)
+        imageView.setImageBitmap(card.bitmap)
+
+        val gifUri = card.animatedGifUri ?: return
+        try {
+            val source = ImageDecoder.createSource(contentResolver, gifUri)
+            val drawable = ImageDecoder.decodeDrawable(source)
+            if (drawable is AnimatedImageDrawable) {
+                imageView.setImageDrawable(drawable)
+                drawable.repeatCount = AnimatedImageDrawable.REPEAT_INFINITE
+                drawable.start()
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to animate GIF $gifUri; showing the decoded first frame", e)
+        }
+    }
+
+    private fun stopAnimatedGif(imageView: ImageView?) {
+        (imageView?.drawable as? AnimatedImageDrawable)?.stop()
     }
 
     /**
@@ -522,6 +570,8 @@ class OnsetSoundActivity : AppCompatActivity() {
          * The number of tasks (words) in one session.
          */
         private const val MAX_WORDS = 10
+
+        private const val GIF_HEADER_LENGTH = 6
 
         /**
          * How long it takes the mouth to move from neutral to the shape of a viseme, and back
