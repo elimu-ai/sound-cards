@@ -1,0 +1,5 @@
+<resources>
+    <!-- Full-size cards for wide portrait screens (e.g. tablets), where both cards already fit. -->
+    <dimen name="card_width">256dp</dimen>
+    <dimen name="card_height">384dp</dimen>
+</resources>

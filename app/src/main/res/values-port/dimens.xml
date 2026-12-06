@@ -1,0 +1,5 @@
+<resources>
+    <!-- Smaller cards in portrait orientation, so that both cards fit within the width of a phone screen. -->
+    <dimen name="card_width">128dp</dimen>
+    <dimen name="card_height">192dp</dimen>
+</resources>

@@ -45,8 +45,8 @@
 
             <androidx.cardview.widget.CardView
                 android:id="@+id/alt1CardView"
-                android:layout_width="256dp"
-                android:layout_height="384dp"
+                android:layout_width="@dimen/card_width"
+                android:layout_height="@dimen/card_height"
                 app:cardBackgroundColor="#33673AB7"
                 app:cardCornerRadius="48dp"
                 app:contentPadding="24dp"
@@ -68,8 +68,8 @@
 
             <androidx.cardview.widget.CardView
                 android:id="@+id/alt2CardView"
-                android:layout_width="256dp"
-                android:layout_height="384dp"
+                android:layout_width="@dimen/card_width"
+                android:layout_height="@dimen/card_height"
                 app:cardBackgroundColor="#33FF9800"
                 app:cardCornerRadius="48dp"
                 app:contentPadding="24dp"
