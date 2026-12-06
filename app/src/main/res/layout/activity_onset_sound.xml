@@ -49,7 +49,6 @@
                 android:layout_height="384dp"
                 app:cardBackgroundColor="#33673AB7"
                 app:cardCornerRadius="48dp"
-                app:contentPadding="24dp"
                 android:rotation="-5"
                 android:visibility="invisible"
                 tools:visibility="visible">
@@ -58,7 +57,7 @@
                     android:id="@+id/alt1ImageView"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:scaleType="fitCenter"
+                    android:scaleType="centerCrop"
                     android:src="@drawable/ant" />
             </androidx.cardview.widget.CardView>
 
@@ -72,7 +71,6 @@
                 android:layout_height="384dp"
                 app:cardBackgroundColor="#33FF9800"
                 app:cardCornerRadius="48dp"
-                app:contentPadding="24dp"
                 android:rotation="5"
                 android:visibility="invisible"
                 tools:visibility="visible">
@@ -81,7 +79,7 @@
                     android:id="@+id/alt2ImageView"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:scaleType="fitCenter"
+                    android:scaleType="centerCrop"
                     android:src="@drawable/cat" />
             </androidx.cardview.widget.CardView>
         </LinearLayout>
