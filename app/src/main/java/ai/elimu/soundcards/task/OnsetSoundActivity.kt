@@ -86,6 +86,11 @@ class OnsetSoundActivity : AppCompatActivity() {
 
     private var headAnimator: ObjectAnimator? = null
 
+    /**
+     * Whether the onset sound is currently being played (and the mouth animated).
+     */
+    private var isSoundPlaying = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         Log.i(TAG, "onCreate")
         super.onCreate(savedInstanceState)
@@ -195,6 +200,8 @@ class OnsetSoundActivity : AppCompatActivity() {
         // Prevent clicks until the sound and both words have been presented
         alt1CardView.setOnClickListener(null)
         alt2CardView.setOnClickListener(null)
+        emojiImageView?.setOnClickListener(null)
+        isSoundPlaying = false
 
         if (wordsCorrectlySelected!!.size == wordsWithImage.size) {
             // TODO: show congratulations page
@@ -270,8 +277,7 @@ class OnsetSoundActivity : AppCompatActivity() {
 
             // 2. Play the sound, and animate the mouth of the emoji
             handler.postDelayed({
-                playSound(onsetIpa)
-                animateMouth(onsetVisemes)
+                playSoundAndAnimateMouth(onsetIpa, onsetVisemes)
 
                 // 3. Play the first word
                 handler.postDelayed({
@@ -284,6 +290,12 @@ class OnsetSoundActivity : AppCompatActivity() {
                         pulseCard(if (secondWordToPlay === alt1Card) alt1CardView else alt2CardView)
 
                         val wordsPresented = listOf(alt1Card.word, alt2Card.word)
+
+                        // Let the student hear the sound (and see the mouth) again by pressing the character
+                        emojiImageView?.setOnClickListener {
+                            Log.i(TAG, "emoji onClick")
+                            playSoundAndAnimateMouth(onsetIpa, onsetVisemes)
+                        }
 
                         correctCardView.setOnClickListener {
                             Log.i(TAG, "correct card onClick")
@@ -331,6 +343,7 @@ class OnsetSoundActivity : AppCompatActivity() {
         // Prevent further clicks
         correctCardView.setOnClickListener(null)
         incorrectCardView.setOnClickListener(null)
+        emojiImageView?.setOnClickListener(null)
 
         handler.postDelayed({
             val disappearAnimation =
@@ -472,6 +485,25 @@ class OnsetSoundActivity : AppCompatActivity() {
             }
         }
         return null
+    }
+
+    /**
+     * Plays the sound and, at the same time, animates the mouth of the emoji. Ignored while a
+     * previous playback is still in progress, so that repeated presses don't overlap.
+     */
+    private fun playSoundAndAnimateMouth(ipaValue: String?, visemes: List<Viseme>) {
+        if (isSoundPlaying) {
+            Log.i(TAG, "Sound is already playing")
+            return
+        }
+        isSoundPlaying = true
+
+        playSound(ipaValue)
+        animateMouth(visemes)
+
+        handler.postDelayed({
+            isSoundPlaying = false
+        }, maxOf(visemes.size, 1) * MOUTH_ANIMATION_DURATION_MS)
     }
 
     /**
