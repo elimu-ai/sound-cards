@@ -44,8 +44,9 @@ class OnsetSoundActivity : AppCompatActivity() {
     private val TAG = "OnsetSoundActivity"
 
     /**
-     * The (max 10) most frequent words that start with an unlocked letter-sound correspondence
-     * and have a corresponding image. Populated in [onCreate].
+     * One word for each of the (max 10) most frequent onset sounds, ordered by the usage count of
+     * the sound. Each word is the most frequent one that starts with the sound, starts with an
+     * unlocked letter-sound correspondence, and has a corresponding image. Populated in [onCreate].
      */
     private var wordsWithImage: MutableList<WordGson> = mutableListOf()
 
@@ -127,17 +128,23 @@ class OnsetSoundActivity : AppCompatActivity() {
         }
         Log.i(TAG, "allWordsByUsageCount.size: ${allWordsByUsageCount.size}")
 
-        // Pick the most frequent words that start with an unlocked letter-sound and have been
-        // used as an image label. Stop as soon as enough words have been found.
-        for (word in allWordsByUsageCount) {
-            val wordId = word.id ?: continue
+        // Iterate through the sounds, most frequent first, and pick the most frequent word that
+        // starts with each sound and has been used as an image label. Sounds without such a word
+        // are skipped.
+        val soundIdsByUsageCount = getSoundIdsByUsageCount()
+        Log.i(TAG, "soundIdsByUsageCount.size: ${soundIdsByUsageCount.size}")
 
-            // The onset sound of a word is the first letter-sound of its letter-sound sequence
-            val onsetLetterSound = getOnsetLetterSound(wordId) ?: continue
-            if (onsetLetterSound.id !in unlockedLetterSoundIds) {
-                continue
+        val wordByOnsetSoundId: MutableMap<Long, WordGson> = mutableMapOf()
+        val topSoundIds = soundIdsByUsageCount.take(MAX_WORDS)
+        for (word in allWordsByUsageCount) {
+            // Stop as soon as each of the most frequent sounds has a word
+            if (topSoundIds.all { it in wordByOnsetSoundId }) {
+                break
             }
 
+            val wordId = word.id ?: continue
+
+            // Check for images first, since this is cheaper than loading the onset letter-sound
             val imageGsons = ContentProviderUtil.getImageGsons(
                 wordId,
                 applicationContext,
@@ -147,13 +154,25 @@ class OnsetSoundActivity : AppCompatActivity() {
                 continue
             }
 
-            Log.i(TAG, "Adding \"${word.text}\"...")
-            wordsWithImage.add(word)
-            onsetLetterSoundByWordId[wordId] = onsetLetterSound
-            if (wordsWithImage.size == MAX_WORDS) {
-                break
+            // The onset sound of a word is the first sound of its first letter-sound
+            val onsetLetterSound = getOnsetLetterSound(wordId) ?: continue
+            if (onsetLetterSound.id !in unlockedLetterSoundIds) {
+                continue
             }
+            val onsetSoundId = onsetLetterSound.sounds?.firstOrNull()?.id ?: continue
+            if (onsetSoundId in wordByOnsetSoundId) {
+                continue
+            }
+
+            wordByOnsetSoundId[onsetSoundId] = word
+            onsetLetterSoundByWordId[wordId] = onsetLetterSound
         }
+
+        wordsWithImage = soundIdsByUsageCount
+            .mapNotNull { wordByOnsetSoundId[it] }
+            .take(MAX_WORDS)
+            .toMutableList()
+        Log.i(TAG, "wordsWithImage: ${wordsWithImage.map { it.text }}")
         Log.i(TAG, "wordsWithImage.size: ${wordsWithImage.size}")
     }
 
@@ -465,6 +484,24 @@ class OnsetSoundActivity : AppCompatActivity() {
 
     private fun withAlpha(color: Int, alpha: Int): Int {
         return Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color))
+    }
+
+    /**
+     * Returns the IDs of all sounds, ordered by their usage count (most frequent first).
+     */
+    private fun getSoundIdsByUsageCount(): List<Long> {
+        // The Content Provider returns the sounds ordered by their usage count
+        val soundsUri =
+            "content://${BuildConfig.CONTENT_PROVIDER_APPLICATION_ID}.provider.sound_provider/sounds".toUri()
+        val cursor = contentResolver.query(soundsUri, null, null, null, null) ?: return emptyList()
+        val soundIds = mutableListOf<Long>()
+        cursor.use {
+            val idColumnIndex = it.getColumnIndexOrThrow("id")
+            while (it.moveToNext()) {
+                soundIds.add(it.getLong(idColumnIndex))
+            }
+        }
+        return soundIds
     }
 
     /**
