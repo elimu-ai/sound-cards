@@ -13,12 +13,14 @@ import ai.elimu.soundcards.R
 import ai.elimu.soundcards.util.MediaPlayerHelper
 import ai.elimu.soundcards.util.TtsHelper
 import ai.elimu.soundcards.util.mouthDrawableResId
+import ai.elimu.soundcards.util.parseDominantColor
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.drawable.AnimatedVectorDrawable
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -261,6 +263,8 @@ class OnsetSoundActivity : AppCompatActivity() {
         alt1ImageView.setImageBitmap(alt1Card.bitmap)
         alt2CardView.setCardBackgroundColor(alt2Card.backgroundColor)
         alt2ImageView.setImageBitmap(alt2Card.bitmap)
+        setBorderColor(alt1CardView, alt1Card.borderColor)
+        setBorderColor(alt2CardView, alt2Card.borderColor)
 
         alt1CardView.visibility = View.VISIBLE
         alt2CardView.visibility = View.VISIBLE
@@ -421,7 +425,8 @@ class OnsetSoundActivity : AppCompatActivity() {
     private class Card(
         val word: WordGson,
         val bitmap: Bitmap?,
-        val backgroundColor: Int
+        val backgroundColor: Int,
+        val borderColor: Int?
     )
 
     private fun createCard(word: WordGson): Card {
@@ -430,8 +435,27 @@ class OnsetSoundActivity : AppCompatActivity() {
             applicationContext,
             BuildConfig.CONTENT_PROVIDER_APPLICATION_ID
         )
-        val bitmap = imageGsons.randomOrNull()?.let { loadBitmap(it) }
-        return Card(word, bitmap, getDominantColor(bitmap, 20))
+        val imageGson = imageGsons.randomOrNull()
+        val bitmap = imageGson?.let { loadBitmap(it) }
+        return Card(
+            word = word,
+            bitmap = bitmap,
+            backgroundColor = getDominantColor(bitmap, 20),
+            borderColor = parseDominantColor(imageGson?.dominantColor)
+        )
+    }
+
+    /**
+     * Draws a border around the card, on top of its picture. No border is drawn if [color] is
+     * `null`. (`CardView` has no stroke attribute, so the border is drawn as its foreground.)
+     */
+    private fun setBorderColor(cardView: CardView, color: Int?) {
+        cardView.foreground = color?.let {
+            GradientDrawable().apply {
+                cornerRadius = cardView.radius
+                setStroke((CARD_BORDER_WIDTH_DP * resources.displayMetrics.density).toInt(), it)
+            }
+        }
     }
 
     /**
@@ -591,6 +615,8 @@ class OnsetSoundActivity : AppCompatActivity() {
          * The number of tasks (words) in one session.
          */
         private const val MAX_WORDS = 10
+
+        private const val CARD_BORDER_WIDTH_DP = 4
 
         /**
          * How long it takes the mouth to move from neutral to the shape of a viseme, and back
