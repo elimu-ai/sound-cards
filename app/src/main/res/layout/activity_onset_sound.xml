@@ -49,6 +49,7 @@
                 android:layout_height="384dp"
                 app:cardBackgroundColor="#33673AB7"
                 app:cardCornerRadius="48dp"
+                app:cardElevation="4dp"
                 android:rotation="-5"
                 android:visibility="invisible"
                 tools:visibility="visible">
@@ -71,6 +72,7 @@
                 android:layout_height="384dp"
                 app:cardBackgroundColor="#33FF9800"
                 app:cardCornerRadius="48dp"
+                app:cardElevation="4dp"
                 android:rotation="5"
                 android:visibility="invisible"
                 tools:visibility="visible">
